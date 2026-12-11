@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ECHOS">
+<defs>
+ <linearGradient id="acr" x1="0" y1="0" x2="0.35" y2="1">
+  <stop offset="0" stop-color="#B8F9FF"/><stop offset=".28" stop-color="#3FD2FF"/>
+  <stop offset=".62" stop-color="#0066FF"/><stop offset="1" stop-color="#0A3FB8"/>
+ </linearGradient>
+ <linearGradient id="chr" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#FFFFFF"/><stop offset=".3" stop-color="#C9D3E0"/>
+  <stop offset=".5" stop-color="#FFFFFF"/><stop offset=".72" stop-color="#8E9DB2"/>
+  <stop offset="1" stop-color="#E5E8F0"/>
+ </linearGradient>
+ <linearGradient id="spec" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#fff" stop-opacity=".12"/>
+  <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+ </linearGradient>
+ <linearGradient id="orb" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#00E5FF" stop-opacity="0"/><stop offset=".25" stop-color="#00E5FF"/>
+  <stop offset=".7" stop-color="#B8F9FF"/><stop offset="1" stop-color="#0066FF" stop-opacity=".2"/>
+ </linearGradient>
+ <radialGradient id="glint"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#B8F9FF" stop-opacity=".7"/><stop offset="1" stop-color="#00E5FF" stop-opacity="0"/></radialGradient>
+ <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2"/></filter>
+ <filter id="sh" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+ <g id="notes">
+  <ellipse cx="70" cy="176" rx="31" ry="22" transform="rotate(-24 70 176)"/>
+  <ellipse cx="164" cy="152" rx="31" ry="22" transform="rotate(-24 164 152)"/>
+  <path d="M88 170 L103 62 L117 62 L101 168 Z"/>
+  <path d="M182 146 L195 40 L209 40 L195 144 Z"/>
+  <path d="M100 58 L206 34 L203 62 L97 86 Z"/>
+ </g>
+ <clipPath id="nc"><use href="#notes"/></clipPath>
+</defs>
+<ellipse cx="128" cy="206" rx="78" ry="10" fill="#0066FF" opacity=".22" filter="url(#sh)"/>
+<!-- orbit, back half -->
+<path d="M20 150 C 10 108, 120 70, 212 86 C 236 90, 238 100, 230 108" fill="none" stroke="url(#orb)" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+<g transform="skewX(-6) translate(14 0)">
+ <use href="#notes" fill="none" stroke="url(#chr)" stroke-width="9" stroke-linejoin="round"/>
+ <use href="#notes" fill="url(#acr)" opacity=".9"/>
+ <g clip-path="url(#nc)">
+  <path d="M30 150 C 60 140, 90 60, 120 40 L230 20 L230 52 C 170 64, 120 80, 100 120 C 86 150, 60 170, 30 178 Z" fill="url(#spec)" opacity="1"/>
+  <ellipse cx="58" cy="166" rx="12" ry="6" transform="rotate(-24 58 166)" fill="#fff" opacity=".8"/>
+  <ellipse cx="152" cy="142" rx="12" ry="6" transform="rotate(-24 152 142)" fill="#fff" opacity=".8"/>
+  <path d="M108 62 L200 41" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+ </g>
+</g>
+<!-- orbit, front half -->
+<path d="M230 108 C 214 140, 96 186, 34 178 C 18 176, 14 166, 20 150" fill="none" stroke="#00E5FF" stroke-width="10" stroke-linecap="round" opacity=".45" filter="url(#glow)"/>
+<path d="M230 108 C 214 140, 96 186, 34 178 C 18 176, 14 166, 20 150" fill="none" stroke="url(#orb)" stroke-width="5.5" stroke-linecap="round"/>
+<path d="M200 128 C 160 150, 110 168, 60 172" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>
+<!-- sparkle -->
+<g transform="translate(222 30)">
+ <circle r="13" fill="url(#glint)"/>
+ <path d="M0 -17 C 1.5 -4, 4 -1.5, 17 0 C 4 1.5, 1.5 4, 0 17 C -1.5 4, -4 1.5, -17 0 C -4 -1.5, -1.5 -4, 0 -17 Z" fill="#fff"/>
+</g>
+</svg>

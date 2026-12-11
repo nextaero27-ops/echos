@@ -1,0 +1,16 @@
+{
+  "name": "echos-web",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "dependencies": {
+    "music-metadata": "^13.2.2"
+  },
+  "type": "module",
+  "private": true
+}

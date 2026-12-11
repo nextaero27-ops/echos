@@ -1,0 +1,2 @@
+{"name":"ECHOS","short_name":"ECHOS","description":"Your personal audio system","id":"/","start_url":"/","scope":"/","display":"standalone","orientation":"portrait","background_color":"#F5FCFF","theme_color":"#F5FCFF",
+"icons":[{"src":"/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"/icon-1024.png","sizes":"1024x1024","type":"image/png","purpose":"any"}]}

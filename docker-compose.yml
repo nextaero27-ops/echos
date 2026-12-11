@@ -1,0 +1,36 @@
+# ECHOS home server. Start with:  docker compose up -d
+# Only ECHOS (port 8080) is meant to be reached by phones. Navidrome's own admin UI
+# is bound to this machine only (127.0.0.1:4533) for creating Andrew's and Jade's accounts.
+services:
+  navidrome:
+    image: deluan/navidrome:0.65.0
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    ports:
+      - "127.0.0.1:4533:4533"
+    environment:
+      ND_SCANSCHEDULE: "@every 6h"        # ECHOS also triggers a scan after each upload
+      ND_LOGLEVEL: info
+      ND_ENABLESHARING: "false"           # no public share links
+      ND_ENABLEDOWNLOADS: "true"
+      ND_ENABLETRANSCODINGCONFIG: "false"
+      ND_DEFAULTREPORTREALPATH: "false"
+      ND_LASTFM_ENABLED: "false"
+      ND_LISTENBRAINZ_ENABLED: "false"
+    volumes:
+      - ${ECHOS_MUSIC_PATH:?set ECHOS_MUSIC_PATH in .env}:/music:ro
+      - ./data/navidrome:/data
+
+  echos:
+    build: .
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    depends_on: [navidrome]
+    ports:
+      - "${ECHOS_BIND:-127.0.0.1}:8080:8080"
+    env_file: .env
+    environment:
+      ECHOS_ND_URL: http://navidrome:4533
+    volumes:
+      - ${ECHOS_MUSIC_PATH}:/music          # ECHOS writes uploads here; Navidrome reads it
+      - ./data/echos:/data                  # SQLite db, archived originals, vinyl photos

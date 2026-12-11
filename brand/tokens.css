@@ -1,0 +1,25 @@
+/* ECHOS // ΗΧΟΣ — AERO//NEXT design tokens (shared with Bibliotheke where values match) */
+:root{
+ /* palette */
+ --cyan:#00E5FF;--cobalt:#0066FF;--ice:#B8F9FF;--white:#FFFFFF;--titanium:#E5E8F0;
+ --uv:#7768FF;--navy:#123B62;--midnight:#071B30;--slate:#54738D;
+ /* profiles (stable ids: andrew, jade) */
+ --p-andrew:#0066FF;--p-jade:#00B7A5;
+ /* type */
+ --f-display:"Exo 2","Nunito Sans",system-ui,sans-serif; /* 800–900 italic */
+ --f-ui:"Nunito Sans",system-ui,-apple-system,sans-serif;
+ --f-greek:"Commissioner","Nunito Sans",sans-serif;
+ /* materials */
+ --m-poly:linear-gradient(180deg,#FFFFFF 0%,#FAFDFF 55%,#E9F7FE 100%);
+ --m-poly-sh:0 0 0 1px #D3E2EC,inset 0 1px 0 #fff,inset 0 -3px 0 rgba(184,249,255,.6),0 6px 16px rgba(18,59,98,.09);
+ --m-aqua:linear-gradient(180deg,#9BF3FF 0%,#3FD6FF 46%,#00B4F5 54%,#0A9BF0 82%,#5AD8FF 100%);
+ --m-aqua-sh:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -3px 8px rgba(0,102,255,.35),0 0 0 1px #12A6EA,0 6px 16px rgba(0,102,255,.32),0 0 22px rgba(0,229,255,.28);
+ --m-chrome:linear-gradient(180deg,#FFFFFF 0%,#EEF2F6 45%,#D7DEE6 100%);
+ --m-frost:linear-gradient(180deg,rgba(255,255,255,.92),rgba(230,249,255,.88));
+ --m-deep:radial-gradient(120% 80% at 50% 0%,#1A5C9E 0%,#0E3A68 40%,#071B30 100%);
+ --m-deep-glass:linear-gradient(180deg,rgba(184,249,255,.14),rgba(0,102,255,.08));
+ /* geometry + motion */
+ --r-tile:20px;--r-panel:22px;--r-btn:18px;--tap:44px;
+ --ease:cubic-bezier(.2,.8,.2,1);--t-fast:120ms;--t-base:200ms;
+}
+@media (prefers-reduced-motion:reduce){:root{--t-fast:0ms;--t-base:0ms}}
