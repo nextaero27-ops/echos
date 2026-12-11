@@ -1,5 +1,5 @@
 import './styles.css';
-import { api, AuthError } from './api.js';
+import { api, AuthError, bindUser } from './api.js';
 import { injectSprite, icon } from './icons.js';
 import { esc, $, fmtTime, toast } from './util.js';
 import { player } from './player.js';
@@ -126,6 +126,7 @@ async function boot() {
   try {
     ctx.me = await api.get('/api/me');
   } catch (e) { if (e instanceof AuthError) return showLogin(); app.innerHTML = '<div class="note warn" style="margin-top:40px">ECHOS server unreachable.</div>'; return; }
+  bindUser(ctx.me.profile.ndUserId);
   ctx.prefs = ctx.me.prefs || {};
   api.get('/api/profiles').then((p) => { ctx.profiles = p.all; }).catch(() => {});
   document.documentElement.style.setProperty('--accent', ctx.me.profile.accent || '#0066FF');
