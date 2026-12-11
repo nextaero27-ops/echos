@@ -17,6 +17,11 @@ services:
       ND_DEFAULTREPORTREALPATH: "false"
       ND_LASTFM_ENABLED: "false"
       ND_LISTENBRAINZ_ENABLED: "false"
+      # Andrew, 2026-12-11: artist-name metadata lookups to Deezer are allowed (Navidrome sends only
+      # artist names). No listening history or account data leaves the Mac: no scrobbling services,
+      # no usage insights.
+      ND_AGENTS: "deezer"
+      ND_ENABLEINSIGHTSCOLLECTOR: "false"
     volumes:
       - ${ECHOS_MUSIC_PATH:?set ECHOS_MUSIC_PATH in .env}:/music:ro
       - ./data/navidrome:/data

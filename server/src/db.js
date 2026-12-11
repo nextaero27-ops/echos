@@ -45,6 +45,10 @@ function open(dataDir) {
     vinyl_id TEXT NOT NULL REFERENCES vinyl(id) ON DELETE CASCADE, nd_user_id TEXT NOT NULL,
     rating INTEGER NOT NULL, PRIMARY KEY (vinyl_id, nd_user_id));
   `);
+  // Additive migration: recoverable vinyl deletion. Existing rows are untouched.
+  const cols = db.prepare('PRAGMA table_info(vinyl)').all().map((c) => c.name);
+  if (!cols.includes('deleted_at')) db.exec('ALTER TABLE vinyl ADD COLUMN deleted_at INTEGER');
+  if (!cols.includes('deleted_by')) db.exec('ALTER TABLE vinyl ADD COLUMN deleted_by TEXT');
   return db;
 }
 module.exports = { open };

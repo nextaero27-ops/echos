@@ -77,6 +77,10 @@ function auth(req, res, next) {
   const s = db.prepare('SELECT * FROM sessions WHERE id = ?').get(hashId(sid));
   if (!s || s.expires_at < now()) return res.status(401).json({ error: 'not_signed_in' });
   if (now() - s.last_seen > 60000) db.prepare('UPDATE sessions SET last_seen = ? WHERE id = ?').run(now(), s.id);
+  // Multi-tab identity binding: a tab that loaded as one person sends that person's id; if another
+  // person has since signed in on this device, the request is refused and nothing is written.
+  const bound = req.get('x-echos-user');
+  if (bound && bound !== s.nd_user_id) return res.status(409).json({ error: 'session_mismatch' });
   req.session = s; req.user = { id: s.nd_user_id, username: s.username, name: s.name, isAdmin: !!s.is_admin };
   next();
 }
@@ -147,11 +151,20 @@ app.get('/api/profiles', (req, res) => {
   res.json({ profiles: out, all: db.prepare('SELECT * FROM profiles ORDER BY created_at').all().map(profileOut) });
 });
 
-app.post('/api/switch', (req, res) => {
+// Switching to another person needs that person's password (Andrew, 2026-12-11). Normal listening
+// never asks again: the active session lasts cfg.sessionDays.
+app.post('/api/switch', async (req, res) => {
   const keys = readKeys(req);
   const sid = keys[req.body?.ndUserId];
   const s = sid && db.prepare('SELECT * FROM sessions WHERE id = ? AND expires_at > ?').get(hashId(sid), now());
   if (!s) return res.status(404).json({ error: 'profile_not_signed_in_here' });
+  const password = req.body?.password;
+  if (typeof password !== 'string' || !password) return res.status(401).json({ error: 'password_required' });
+  if (rateLimited(`${req.ip}|${s.username.toLowerCase()}`)) return res.status(429).json({ error: 'too_many_attempts' });
+  try {
+    const r = await nd.login(s.username, password);
+    if (!r || r.id !== s.nd_user_id) return res.status(401).json({ error: 'wrong_credentials' });
+  } catch (e) { console.error('switch', e.message); return res.status(502).json({ error: 'navidrome_unreachable' }); }
   setCookie(res, 'echos_sid', sid, cfg.sessionDays * 86400);
   res.json({ ok: true });
 });
@@ -289,7 +302,7 @@ app.get('/api/stats', async (req, res) => {
   const first = one(`SELECT MIN(local_day) d FROM listens WHERE listened >= 1 ${userClause}`);
   const users = db.prepare('SELECT nd_user_id id, display_name name, accent FROM profiles').all();
   let library = null; try { library = await librarySize(req.session); } catch {}
-  const vinylCount = db.prepare('SELECT COUNT(*) n FROM vinyl').get().n;
+  const vinylCount = db.prepare('SELECT COUNT(*) n FROM vinyl WHERE deleted_at IS NULL').get().n;
   res.json({ range, scope, fromDay, toDay, totals, byDay, topArtists, topAlbums, topTracks, genres, calendar, years, firstDay: first?.d || null, users, library, vinylCount });
 });
 
@@ -462,9 +475,9 @@ const vinylOut = (r, userId) => {
   const ratings = db.prepare('SELECT nd_user_id, rating FROM vinyl_ratings WHERE vinyl_id = ?').all(r.id);
   return { ...r, photos: JSON.parse(r.photos), myRating: ratings.find((x) => x.nd_user_id === userId)?.rating || 0, ratings };
 };
-app.get('/api/vinyl', (req, res) => res.json({ records: db.prepare('SELECT * FROM vinyl ORDER BY artist COLLATE NOCASE, original_year').all().map((r) => vinylOut(r, req.user.id)) }));
+app.get('/api/vinyl', (req, res) => res.json({ records: db.prepare('SELECT * FROM vinyl WHERE deleted_at IS NULL ORDER BY artist COLLATE NOCASE, original_year').all().map((r) => vinylOut(r, req.user.id)) }));
 app.get('/api/vinyl/:id', (req, res) => {
-  const r = db.prepare('SELECT * FROM vinyl WHERE id = ?').get(req.params.id); if (!r) return res.status(404).json({ error: 'not_found' });
+  const r = db.prepare('SELECT * FROM vinyl WHERE id = ? AND deleted_at IS NULL').get(req.params.id); if (!r) return res.status(404).json({ error: 'not_found' });
   res.json(vinylOut(r, req.user.id));
 });
 app.post('/api/vinyl', (req, res) => {
@@ -476,24 +489,31 @@ app.post('/api/vinyl', (req, res) => {
 });
 app.put('/api/vinyl/:id', (req, res) => {
   const v = cleanVinyl(req.body); if (!v.artist || !v.album) return res.status(400).json({ error: 'artist_and_album_required' });
-  const r = db.prepare(`UPDATE vinyl SET ${VINYL_FIELDS.map((k) => `${k}=?`).join(',')}, updated_at=? WHERE id=?`).run(...VINYL_FIELDS.map((k) => v[k]), now(), req.params.id);
+  const r = db.prepare(`UPDATE vinyl SET ${VINYL_FIELDS.map((k) => `${k}=?`).join(',')}, updated_at=? WHERE id=? AND deleted_at IS NULL`).run(...VINYL_FIELDS.map((k) => v[k]), now(), req.params.id);
   if (!r.changes) return res.status(404).json({ error: 'not_found' });
   res.json(vinylOut(db.prepare('SELECT * FROM vinyl WHERE id = ?').get(req.params.id), req.user.id));
 });
-app.delete('/api/vinyl/:id', async (req, res) => {
-  db.prepare('DELETE FROM vinyl WHERE id = ?').run(req.params.id);
-  if (/^[a-f0-9-]{36}$/.test(req.params.id)) await fsp.rm(path.join(vinylDir, req.params.id), { recursive: true, force: true });
+// Recoverable deletion (Andrew, 2026-12-11): the record, its ratings and its photos stay; it is only
+// hidden. GET /api/vinyl-deleted lists them, POST /api/vinyl/:id/restore brings one back.
+app.delete('/api/vinyl/:id', (req, res) => {
+  db.prepare('UPDATE vinyl SET deleted_at = ?, deleted_by = ? WHERE id = ? AND deleted_at IS NULL').run(now(), req.user.id, req.params.id);
   res.json({ ok: true });
+});
+app.get('/api/vinyl-deleted', (req, res) => res.json({ records: db.prepare('SELECT * FROM vinyl WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC').all().map((r) => vinylOut(r, req.user.id)) }));
+app.post('/api/vinyl/:id/restore', (req, res) => {
+  const r = db.prepare('UPDATE vinyl SET deleted_at = NULL, deleted_by = NULL, updated_at = ? WHERE id = ? AND deleted_at IS NOT NULL').run(now(), req.params.id);
+  if (!r.changes) return res.status(404).json({ error: 'not_found' });
+  res.json(vinylOut(db.prepare('SELECT * FROM vinyl WHERE id = ?').get(req.params.id), req.user.id));
 });
 app.put('/api/vinyl/:id/rating', (req, res) => {
   const n = parseInt(req.body?.rating, 10);
-  if (!db.prepare('SELECT 1 FROM vinyl WHERE id = ?').get(req.params.id)) return res.status(404).json({ error: 'not_found' });
+  if (!db.prepare('SELECT 1 FROM vinyl WHERE id = ? AND deleted_at IS NULL').get(req.params.id)) return res.status(404).json({ error: 'not_found' });
   if (!n) db.prepare('DELETE FROM vinyl_ratings WHERE vinyl_id = ? AND nd_user_id = ?').run(req.params.id, req.user.id);
   else db.prepare('INSERT INTO vinyl_ratings VALUES (?,?,?) ON CONFLICT DO UPDATE SET rating = excluded.rating').run(req.params.id, req.user.id, Math.max(1, Math.min(5, n)));
   res.json({ ok: true });
 });
 app.post('/api/vinyl/:id/photos', (req, res) => {
-  const rec = db.prepare('SELECT * FROM vinyl WHERE id = ?').get(req.params.id); if (!rec) return res.status(404).json({ error: 'not_found' });
+  const rec = db.prepare('SELECT * FROM vinyl WHERE id = ? AND deleted_at IS NULL').get(req.params.id); if (!rec) return res.status(404).json({ error: 'not_found' });
   const dir = path.join(vinylDir, rec.id); fs.mkdirSync(dir, { recursive: true });
   const bb = Busboy({ headers: req.headers, limits: { files: 1, fileSize: 20 * 1024 * 1024 } });
   let job = null; let tooBig = false;
@@ -514,7 +534,7 @@ app.post('/api/vinyl/:id/photos', (req, res) => {
   req.pipe(bb);
 });
 app.delete('/api/vinyl/:id/photos/:name', async (req, res) => {
-  const rec = db.prepare('SELECT * FROM vinyl WHERE id = ?').get(req.params.id); if (!rec) return res.status(404).json({ error: 'not_found' });
+  const rec = db.prepare('SELECT * FROM vinyl WHERE id = ? AND deleted_at IS NULL').get(req.params.id); if (!rec) return res.status(404).json({ error: 'not_found' });
   const cur = JSON.parse(rec.photos).filter((p) => p !== req.params.name);
   if (/^[a-f0-9-]{36}\.(jpg|png|webp)$/.test(req.params.name)) await fsp.rm(path.join(vinylDir, rec.id, req.params.name), { force: true });
   db.prepare('UPDATE vinyl SET photos = ? WHERE id = ?').run(JSON.stringify(cur), rec.id);

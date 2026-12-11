@@ -36,7 +36,8 @@ export async function meView(view) {
   <div style="padding:0 var(--pad) 20px"><button class="pc red" id="out">Sign out of ${me.name}</button></div>`.toString();
   view.onclick = async (e) => {
     const sw = e.target.closest('[data-sw]');
-    if (sw) { player.pause(); player.saveLocal(); await api.post('/api/switch', { ndUserId: sw.dataset.sw }); location.replace('/'); return; }
+    // Switching person needs that person's password: go to the existing sign-in screen.
+    if (sw) { player.pause(); player.saveLocal(); await api.post('/api/park'); location.replace('/'); return; }
     if (e.target.closest('#addp')) { player.pause(); player.saveLocal(); await api.post('/api/park'); location.replace('/'); return; }
     const en = e.target.closest('[data-e]');
     if (en) {
