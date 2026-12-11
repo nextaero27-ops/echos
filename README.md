@@ -17,7 +17,8 @@ ECHOS is Andrew and Jade's private music library, hi-fi player and vinyl catalog
 | **ECHOS server** (`server/`) | Session login, a proxy that keeps Navidrome credentials off the phone, the upload pipeline, listening sessions with real listened time, the vinyl catalogue, prefs, storage monitoring |
 | **ECHOS web app** (`web/`) | Home channel, Library, Now Playing, mini player, EQ, visualizers, playlists, vinyl crate, stats, upload review |
 
-- Setup on the home machine: [docs/SETUP.md](docs/SETUP.md)
+- **Install on a MacBook Air, step by step: [docs/SETUP-MAC.md](docs/SETUP-MAC.md)**
+- Setup on any home machine: [docs/SETUP.md](docs/SETUP.md)
 - Architecture, storage, costs and decisions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - API and integration contract for the rest of the suite: [docs/API.md](docs/API.md)
 - Brand assets (logo, app icon, design tokens): [`brand/`](brand)
